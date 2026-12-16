@@ -93,7 +93,6 @@ export function PoolActivity({ pool, tokenAddress, symbol }: { pool: DexPoolInfo
           <span className="relative flex h-2.5 w-2.5"><span className="animate-ping absolute inline-flex h-full w-full bg-emerald-500 opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 border border-black bg-emerald-500" /></span>
           <span className="pixel-label text-[10px] text-emerald-700">Live</span>
           <span className="font-bold text-black">{pool.pairLabel} · {pool.dexName}</span>
-          {data?.source && <span className="text-black/50">via {data.source}</span>}
         </div>
         <div className="flex gap-1">
           {(["1m", "15m", "1h", "1d"] as TF[]).map((t) => (
@@ -103,9 +102,9 @@ export function PoolActivity({ pool, tokenAddress, symbol }: { pool: DexPoolInfo
       </div>
 
       {loading && !data ? (
-        <div className="flex items-center gap-2 text-xl text-black/60 py-10 justify-center"><Loader2 className="h-5 w-5 animate-spin text-[#0000FF]" /> Loading live activity...</div>
+        <div className="flex items-center gap-2 text-xl text-black/60 py-10 justify-center"><Loader2 className="h-5 w-5 animate-spin text-[#0000FF]" /> Loading...</div>
       ) : error || !data?.candles.length ? (
-        <p className="text-xl text-black/60 py-8 text-center">{data?.note ?? error ?? "Live pool activity unavailable for this pool right now."}</p>
+        <p className="text-xl text-black/60 py-8 text-center">{data?.note ?? error ?? "Activity unavailable."}</p>
       ) : (
         <Chart candles={data.candles} />
       )}
@@ -129,9 +128,8 @@ export function PoolActivity({ pool, tokenAddress, symbol }: { pool: DexPoolInfo
                 </tr>))}</tbody>
             </table>
           </div>
-        ) : <p className="text-lg text-black/60">{loading ? "Loading trades..." : "No recent trades returned for this pool."}</p>}
+        ) : <p className="text-lg text-black/60">{loading ? "Loading trades..." : "No recent trades."}</p>}
       </div>
-      <p className="text-base text-black/55">Top pool by reserve · {fmtUsd(pool.liquidityUsd)} reserve · {fmtUsd(pool.volume24hUsd)} 24h volume · auto-refresh 20s</p>
     </div>
   );
 }

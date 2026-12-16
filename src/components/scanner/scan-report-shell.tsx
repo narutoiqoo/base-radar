@@ -26,7 +26,7 @@ type ActiveTab = "overview" | "security" | "liquidity" | "holders";
 
 function formatUsd(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) {
-    return "Data Unavailable";
+    return "Unavailable";
   }
   const abs = Math.abs(value);
   const maximumFractionDigits = abs !== 0 && abs < 0.01 ? 8 : abs < 1 ? 6 : 2;
@@ -57,7 +57,7 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
         const res = await fetch(`/api/v1/scan/${checksumAddress}`);
         const data = await res.json();
         if (!res.ok) {
-          throw new Error(data.error || "Unable to scan contract on Base Mainnet.");
+          throw new Error(data.error || "Scan failed.");
         }
         if (!cancelled) {
           setReport(data as TokenScanReport);
@@ -91,11 +91,11 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
   const market = report?.market;
   const showLogoImage = !loading && Boolean(overview?.logoUrl) && !logoError;
   const displayTitle = loading
-    ? "Scanning Base Mainnet..."
+    ? "Scanning..."
     : overview?.name
     ? `${overview.name}${overview.symbol ? ` (${overview.symbol})` : ""}`
     : scanError
-    ? "Invalid or Non-Contract Address"
+    ? "Not a Contract"
     : "Unnamed Contract";
 
   return (
@@ -113,7 +113,7 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
         >
           <AlertCircle className="h-6 w-6 text-red-700 shrink-0 mt-0.5" />
           <div>
-            <p className="pixel-title text-[11px] text-black">On-Chain Verification Failed</p>
+            <p className="pixel-title text-[11px] text-black">Scan Failed</p>
             <p className="text-lg text-black/80 mt-1">{scanError}</p>
           </div>
         </div>
@@ -147,16 +147,6 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
                 <span className="inline-flex items-center border-2 border-black bg-black px-2.5 py-0.5 font-mono text-xs text-white">
                   Base Mainnet • 8453
                 </span>
-                {!loading && overview && (
-                  <span className="inline-flex items-center border-2 border-black bg-emerald-400 px-2.5 py-0.5 text-base text-black">
-                    Bytecode Verified on RPC
-                  </span>
-                )}
-                {!loading && market?.dataSource && (
-                  <span className="inline-flex items-center border-2 border-black bg-[#FFD500] px-2.5 py-0.5 text-base text-black">
-                    {market.dataSource}
-                  </span>
-                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-black/70">
@@ -195,7 +185,7 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
           <div className="flex items-center gap-4 border-[3px] border-black bg-[#FFD500] px-5 py-3.5 shrink-0 shadow-[5px_5px_0_#000]">
             <div>
               <p className="pixel-label text-[9px] text-black/70">
-                Risk Assessment
+                Risk
               </p>
               <p className="text-2xl text-black mt-1 leading-none">
                 {report?.risk.category ?? "Insufficient Data"}
@@ -254,9 +244,9 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
       <div className="flex flex-wrap items-center gap-3 border-b-4 border-black pb-4">
         {(
           [
-            { id: "overview", label: "Overview & Contract", icon: FileCode2 },
-            { id: "security", label: "Security & Risk", icon: ShieldAlert },
-            { id: "liquidity", label: "DEX & Liquidity", icon: Droplets },
+            { id: "overview", label: "Overview", icon: FileCode2 },
+            { id: "security", label: "Security", icon: ShieldAlert },
+            { id: "liquidity", label: "DEX", icon: Droplets },
             { id: "holders", label: "Holders", icon: Users },
           ] as const
         ).map((tab) => {
@@ -287,7 +277,7 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <BarChart3 className="h-5 w-5 text-[#0000FF]" />
-                <h2 className="pixel-title text-[11px] text-black">Price &amp; Pool Activity</h2>
+                <h2 className="pixel-title text-[11px] text-black">Live Activity</h2>
               </div>
               <span className="border-2 border-black bg-[#FFD500] px-2 py-0.5 font-mono text-xs text-black">Base Mainnet</span>
             </div>
@@ -295,46 +285,42 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
             <div className="mt-4">
               {loading ? <p className="text-xl text-black/60 py-10 text-center">Loading pools...</p>
                 : report?.pools[0] ? <PoolActivity pool={report.pools[0]} tokenAddress={checksumAddress} symbol={overview?.symbol} />
-                : <p className="text-xl text-black/60 py-10 text-center">No indexed pools found — live activity unavailable for this token.</p>}
+                : <p className="text-xl text-black/60 py-10 text-center">No pools found.</p>}
             </div>
           </div>
 
           <div className="pixel-panel p-5 sm:p-6 space-y-4">
-            <h2 className="pixel-title text-[11px] text-black">On-Chain Token Metadata</h2>
+            <h2 className="pixel-title text-[11px] text-black">Token</h2>
             <dl className="space-y-3 text-base">
               {[
                 { label: "Contract", value: shortenAddress(checksumAddress, 6) },
                 {
                   label: "Token Name",
-                  value: loading ? "Reading RPC..." : (overview?.name ?? "Data Unavailable"),
+                  value: loading ? "Loading..." : (overview?.name ?? "Unavailable"),
                 },
                 {
                   label: "Symbol",
-                  value: loading ? "Reading RPC..." : (overview?.symbol ?? "Data Unavailable"),
+                  value: loading ? "Loading..." : (overview?.symbol ?? "Unavailable"),
                 },
                 {
                   label: "Decimals",
                   value: loading
-                    ? "Reading RPC..."
+                    ? "Loading..."
                     : overview?.decimals !== null && overview?.decimals !== undefined
                     ? String(overview.decimals)
-                    : "Data Unavailable",
+                    : "Unavailable",
                 },
                 {
                   label: "Total Supply",
                   value: loading
-                    ? "Reading RPC..."
-                    : (overview?.totalSupplyFormatted ?? "Data Unavailable"),
+                    ? "Loading..."
+                    : (overview?.totalSupplyFormatted ?? "Unavailable"),
                 },
-                { label: "Creator Address", value: "Data Unavailable (needs explorer API)" },
-                { label: "Owner", value: loading ? "Reading RPC..." : (overview?.ownerAddress ?? "None / renounced check in Security") },
-                { label: "Deployment Block", value: loading ? "Searching..." : (overview?.deploymentBlock ?? "Data Unavailable") },
-                { label: "Deployed", value: overview?.createdAtIso ? new Date(overview.createdAtIso).toLocaleString() : "Data Unavailable" },
-                { label: "Source Verified (Sourcify)", value: overview?.isContractVerified === true ? "Yes" : overview?.isContractVerified === false ? "No" : "Unknown" },
-                {
-                  label: "Market Source",
-                  value: loading ? "Loading..." : (market?.dataSource ?? "Data Unavailable"),
-                },
+                { label: "Creator", value: "Unavailable" },
+                { label: "Owner", value: loading ? "Loading..." : (overview?.ownerAddress ?? "None") },
+                { label: "Deploy Block", value: loading ? "Loading..." : (overview?.deploymentBlock ?? "Unavailable") },
+                { label: "Deployed", value: overview?.createdAtIso ? new Date(overview.createdAtIso).toLocaleString() : "Unavailable" },
+                { label: "Verified", value: overview?.isContractVerified === true ? "Yes" : overview?.isContractVerified === false ? "No" : "Unknown" },
               ].map((row) => (
                 <div
                   key={row.label}
@@ -354,7 +340,7 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
       {activeTab === "security" && (
         <div className="pixel-panel p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="pixel-title text-[11px] text-black">Bytecode &amp; Permission Analysis</h2>
+            <h2 className="pixel-title text-[11px] text-black">Security</h2>
             <span className="border-2 border-black bg-[#FFD500] px-2.5 py-0.5 font-mono text-xs font-bold text-black">Score {report?.risk.score ?? "--"}/100 · {report?.risk.category ?? "Insufficient Data"}</span>
           </div>
           {loading ? <p className="text-xl text-black/60">Scanning bytecode...</p> : report?.risk.indicators.length ? (
@@ -365,20 +351,18 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
                   <span className="border-2 border-black bg-black px-2 py-0.5 font-mono text-[10px] uppercase text-[#FFD500]">{i.severity} · {i.classification} · {i.scoreDelta > 0 ? "+" : ""}{i.scoreDelta}</span>
                 </div>
                 <p className="text-lg text-black mt-2 break-all">{i.detected}</p>
-                <p className="text-lg text-black/65 mt-1">{i.whyItMatters}</p>
-              </div>))}</div>
+                              </div>))}</div>
           ) : <p className="text-xl text-black/60">No indicators returned.</p>}
-          <p className="text-base text-black/55">{report?.risk.disclaimer}</p>
         </div>
       )}
 
       {activeTab === "liquidity" && (
         <div className="pixel-panel p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="pixel-title text-[11px] text-black">Detected Base DEX Pools &amp; LP Custody</h2>
+            <h2 className="pixel-title text-[11px] text-black">DEX Pools</h2>
             <span className="border-2 border-black bg-[#FFD500] px-2.5 py-0.5 font-mono text-xs font-bold text-black">Lock Status: {report?.liquidity.lockStatus ?? "Unverified"}</span>
           </div>
-          <p className="text-lg text-black/70">{report?.liquidity.notes}</p>
+          {report?.liquidity.lockStatus === "Unverified" && <p className="text-lg text-black/70">Liquidity lock unverified.</p>}
           {loading ? <p className="text-xl text-black/60">Loading pools...</p> : report?.pools.length ? (
             <div className="overflow-x-auto border-[3px] border-black"><table className="w-full min-w-[640px] text-base">
               <thead><tr className="bg-[#0000FF] text-left uppercase tracking-wider text-white"><th className="py-2.5 pl-3 pr-3">Pair</th><th className="py-2 pr-3">DEX</th><th className="py-2 pr-3">Reserve</th><th className="py-2 pr-3">24h Volume</th><th className="py-2 pr-3">24h %</th><th className="py-2">Pool</th></tr></thead>
@@ -390,14 +374,14 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
                   <td className={`py-2.5 pr-3 font-mono tabular-nums ${(pool.priceChange24hPct ?? 0) >= 0 ? "text-emerald-700" : "text-red-700"}`}>{pool.priceChange24hPct == null ? "—" : `${pool.priceChange24hPct.toFixed(2)}%`}</td>
                   <td className="py-2.5 font-mono"><a className="font-bold text-[#0000FF] underline decoration-2 underline-offset-2 hover:bg-[#FFD500] hover:text-black" href={`https://basescan.org/address/${pool.poolAddress}`} target="_blank" rel="noreferrer">{shortenAddress(pool.poolAddress, 5)}</a></td>
                 </tr>))}</tbody></table></div>
-          ) : <p className="text-xl text-black/60">No indexed pools returned for this token.</p>}
+          ) : <p className="text-xl text-black/60">No pools found.</p>}
         </div>
       )}
 
       {activeTab === "holders" && (
         <div className="pixel-panel p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="pixel-title text-[11px] text-black">Top Holder Concentration</h2>
+            <h2 className="pixel-title text-[11px] text-black">Top Holders</h2>
             <span className="border-2 border-black bg-[#FFD500] px-2.5 py-0.5 font-mono text-xs font-bold text-black">{report?.holders.top10ConcentrationPct != null ? `Top 10: ${report.holders.top10ConcentrationPct.toFixed(1)}%` : "Top 10: —"}{report?.holders.totalHolders != null ? ` · Holders: ${report.holders.totalHolders.toLocaleString()}` : ""}</span>
           </div>
           {loading ? <p className="text-xl text-black/60">Loading holders...</p> : report?.holders.topHolders.length ? (
@@ -411,8 +395,8 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
                   <td className="py-2.5 pr-3 font-mono tabular-nums">{h.percentage == null ? "—" : `${h.percentage.toFixed(2)}%`}</td>
                   <td className="py-2.5">{h.label ?? "—"}</td>
                 </tr>))}</tbody></table>
-              <p className="text-base text-black/55 mt-3">Source: {report.holders.dataSource}</p></div>
-          ) : <p className="text-xl text-black/60">{report?.holders.note ?? "Holder data unavailable for this token."}</p>}
+</div>
+          ) : <p className="text-xl text-black/60">{report?.holders.note ?? "Holder data unavailable."}</p>}
         </div>
       )}
     </div>

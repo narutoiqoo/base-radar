@@ -26,7 +26,7 @@ export function AddressSearchBar({
     const validation = validateBaseAddress(query);
 
     if (!validation.isValid || !validation.checksumAddress) {
-      setError(validation.error ?? "Invalid Base contract address.");
+      setError(validation.error ?? "Invalid address.");
       return;
     }
 
@@ -53,10 +53,10 @@ export function AddressSearchBar({
             type="text"
             value={query}
             onChange={handleChange}
-            placeholder="Paste Base Mainnet token contract address (0x...)"
+            placeholder="Token address (0x...)"
             spellCheck={false}
             autoComplete="off"
-            aria-label="Base Mainnet token contract address"
+            aria-label="Token address"
             className={`w-full font-mono bg-white border-[3px] border-black text-black placeholder:text-black/45 shadow-[5px_5px_0_#000] focus-visible:ring-0 focus-visible:border-black ${
               size === "hero"
                 ? "h-14 pl-11 pr-4 text-sm sm:text-base"
@@ -81,7 +81,7 @@ export function AddressSearchBar({
             </>
           ) : (
             <>
-              Scan Token
+              Scan
               <ArrowRight className="ml-2 h-4 w-4" />
             </>
           )}
