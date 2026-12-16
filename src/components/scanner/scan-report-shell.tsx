@@ -1,0 +1,265 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Copy,
+  Check,
+  ExternalLink,
+  ShieldAlert,
+  Droplets,
+  Users,
+  Layers,
+  FileCode2,
+  BarChart3,
+  Clock,
+} from "lucide-react";
+import { shortenAddress } from "@/lib/validation";
+import { AddressSearchBar } from "@/components/scanner/address-search-bar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+
+interface ScanReportShellProps {
+  checksumAddress: `0x${string}`;
+}
+
+export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(checksumAddress);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+      {/* Compact Top Search Bar */}
+      <div className="max-w-xl">
+        <AddressSearchBar initialValue={checksumAddress} size="compact" />
+      </div>
+
+      {/* Token Header Banner */}
+      <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="flex items-start sm:items-center gap-4">
+            <div className="h-12 w-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center font-mono text-sm font-bold text-slate-400 shrink-0">
+              ERC20
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                  Unscanned Contract
+                </h1>
+                <Badge
+                  variant="outline"
+                  className="font-mono text-xs border-slate-700 text-slate-300 bg-slate-900"
+                >
+                  Base Mainnet • 8453
+                </Badge>
+                <Badge
+                  variant="outline"
+                  className="text-xs border-amber-500/30 text-amber-300 bg-amber-500/10"
+                >
+                  RPC Engine Pending (Milestone 2)
+                </Badge>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-400">
+                <span className="text-slate-200 break-all">{checksumAddress}</span>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex items-center gap-1 rounded border border-slate-800 bg-slate-900 px-2 py-0.5 text-slate-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-400" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+                <a
+                  href={`https://basescan.org/address/${checksumAddress}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-blue-400 hover:text-blue-300"
+                >
+                  <span>BaseScan</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Risk Score Badge Card */}
+          <div className="flex items-center gap-4 rounded-xl border border-slate-800 bg-slate-900/70 px-5 py-3.5 shrink-0">
+            <div>
+              <p className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                Risk Assessment
+              </p>
+              <p className="text-base font-semibold text-slate-200 mt-0.5">
+                Insufficient Data
+              </p>
+            </div>
+            <div className="h-11 w-11 rounded-lg border border-slate-700 bg-slate-950 flex items-center justify-center font-mono text-sm font-bold text-slate-400">
+              --/100
+            </div>
+          </div>
+        </div>
+
+        {/* Key Metric Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-slate-800/80">
+          {[
+            { label: "Price (USD)", value: "Data Unavailable" },
+            { label: "FDV / Market Cap", value: "Data Unavailable" },
+            { label: "Detected Liquidity", value: "Data Unavailable" },
+            { label: "24h Volume", value: "Data Unavailable" },
+          ].map((stat) => (
+            <div key={stat.label}>
+              <p className="text-xs text-slate-400">{stat.label}</p>
+              <p className="text-sm font-mono text-slate-300 mt-1 tabular-nums">
+                {stat.value}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Main Analytical Tabs */}
+      <Tabs defaultValue="overview" className="space-y-6">
+        <TabsList className="bg-[#0D111A] border border-slate-800/80 p-1 h-auto flex-wrap justify-start">
+          <TabsTrigger value="overview" className="gap-1.5 text-xs sm:text-sm">
+            <FileCode2 className="h-4 w-4" />
+            Overview &amp; Contract
+          </TabsTrigger>
+          <TabsTrigger value="security" className="gap-1.5 text-xs sm:text-sm">
+            <ShieldAlert className="h-4 w-4" />
+            Security &amp; Risk
+          </TabsTrigger>
+          <TabsTrigger value="liquidity" className="gap-1.5 text-xs sm:text-sm">
+            <Droplets className="h-4 w-4" />
+            DEX &amp; Liquidity
+          </TabsTrigger>
+          <TabsTrigger value="holders" className="gap-1.5 text-xs sm:text-sm">
+            <Users className="h-4 w-4" />
+            Holders
+          </TabsTrigger>
+        </TabsList>
+
+        {/* TAB 1: Overview & Contract */}
+        <TabsContent value="overview" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 flex flex-col justify-between min-h-[280px]">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-[#0052FF]" />
+                <h2 className="text-sm font-semibold text-white">Price &amp; Pool Activity</h2>
+              </div>
+              <span className="text-xs font-mono text-slate-500">Base Mainnet</span>
+            </div>
+
+            <div className="my-auto py-10 text-center space-y-2">
+              <p className="text-sm font-medium text-slate-300">
+                Historical Price Data Unavailable
+              </p>
+              <p className="text-xs text-slate-400 max-w-md mx-auto">
+                Live pool pricing and swap reserves will populate once the Uniswap &amp;
+                Aerodrome discovery engine (Milestone 4) queries on-chain reserves.
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 space-y-4">
+            <h2 className="text-sm font-semibold text-white">On-Chain Token Metadata</h2>
+            <dl className="space-y-3 text-xs">
+              {[
+                { label: "Contract", value: shortenAddress(checksumAddress, 6) },
+                { label: "Token Name", value: "Pending RPC Read" },
+                { label: "Symbol", value: "Pending RPC Read" },
+                { label: "Decimals", value: "Pending RPC Read" },
+                { label: "Total Supply", value: "Pending RPC Read" },
+                { label: "Creator Address", value: "Data Unavailable" },
+                { label: "Deployment Block", value: "Data Unavailable" },
+                { label: "Source Verification", value: "Unverified" },
+              ].map((row) => (
+                <div
+                  key={row.label}
+                  className="flex items-center justify-between border-b border-slate-800/60 pb-2.5 last:border-none last:pb-0"
+                >
+                  <dt className="text-slate-400">{row.label}</dt>
+                  <dd className="font-mono text-slate-200">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </TabsContent>
+
+        {/* TAB 2: Security & Risk */}
+        <TabsContent value="security">
+          <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-white">
+                Bytecode &amp; Permission Analysis
+              </h2>
+              <span className="text-xs font-mono text-slate-400">
+                Milestone 6 Module
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
+              When connected in Milestone 6, this engine will inspect contract bytecode and
+              verified ABI selectors for mint functions, blacklist/whitelist mappings,
+              pausable modifiers, ownership renouncement, max transaction/wallet limits, and
+              simulated buy/sell tax behavior.
+            </p>
+            <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-300 flex items-center gap-2.5">
+              <Clock className="h-4 w-4 text-amber-400 shrink-0" />
+              <span>
+                Status: <strong>Insufficient Data</strong> — No RPC bytecode scan executed yet.
+              </span>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* TAB 3: DEX & Liquidity */}
+        <TabsContent value="liquidity">
+          <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Layers className="h-4 w-4 text-[#0052FF]" />
+                <h2 className="text-sm font-semibold text-white">
+                  Detected Base DEX Pools &amp; LP Custody
+                </h2>
+              </div>
+              <span className="text-xs font-mono text-slate-400">
+                Lock Status: Unverified
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
+              Liquidity pools on Uniswap and Aerodrome will be queried directly via factory
+              contracts. LP token holders will be cross-checked against known locker contracts
+              before marking any percentage as locked.
+            </p>
+          </div>
+        </TabsContent>
+
+        {/* TAB 4: Holders */}
+        <TabsContent value="holders">
+          <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 space-y-4">
+            <h2 className="text-sm font-semibold text-white">
+              Top Holder Concentration
+            </h2>
+            <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
+              Top 10 holder distribution and burn/pool address labeling will populate once
+              Milestone 5 (Holder Analysis Engine) is implemented.
+            </p>
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
