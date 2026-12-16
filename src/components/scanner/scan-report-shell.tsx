@@ -8,10 +8,8 @@ import {
   ShieldAlert,
   Droplets,
   Users,
-  Layers,
   FileCode2,
   BarChart3,
-  Clock,
   Loader2,
   AlertCircle,
 } from "lucide-react";
@@ -295,11 +293,10 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
 
             <div className="my-auto py-10 text-center space-y-2">
               <p className="text-sm font-medium text-slate-300">
-                Historical Price Data Unavailable
+                {loading ? "Loading pools..." : report?.pools.length ? `${report.pools.length} DEX pool(s) found` : "No indexed pools found"}
               </p>
               <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-                Live pool pricing and swap reserves will populate once the Uniswap &amp;
-                Aerodrome discovery engine (Milestones 4 &amp; 10) queries on-chain reserves.
+                {report?.pools[0] ? `Top pool: ${report.pools[0].pairLabel} on ${report.pools[0].dexName} — ${formatUsd(report.pools[0].liquidityUsd)} reserve, ${formatUsd(report.pools[0].volume24hUsd)} 24h volume. Full list in DEX & Liquidity tab.` : "Historical chart candles are not included yet; pool reserves are in the DEX & Liquidity tab."}
               </p>
             </div>
           </div>
@@ -331,8 +328,11 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
                     ? "Reading RPC..."
                     : (overview?.totalSupplyFormatted ?? "Data Unavailable"),
                 },
-                { label: "Creator Address", value: "Data Unavailable" },
-                { label: "Deployment Block", value: "Data Unavailable" },
+                { label: "Creator Address", value: "Data Unavailable (needs explorer API)" },
+                { label: "Owner", value: loading ? "Reading RPC..." : (overview?.ownerAddress ?? "None / renounced check in Security") },
+                { label: "Deployment Block", value: loading ? "Searching..." : (overview?.deploymentBlock ?? "Data Unavailable") },
+                { label: "Deployed", value: overview?.createdAtIso ? new Date(overview.createdAtIso).toLocaleString() : "Data Unavailable" },
+                { label: "Source Verified (Sourcify)", value: overview?.isContractVerified === true ? "Yes" : overview?.isContractVerified === false ? "No" : "Unknown" },
                 {
                   label: "Market Source",
                   value: loading ? "Loading..." : (market?.dataSource ?? "Data Unavailable"),
@@ -356,51 +356,65 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
       {activeTab === "security" && (
         <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">
-              Bytecode &amp; Permission Analysis
-            </h2>
-            <span className="text-xs font-mono text-slate-400">Milestone 6 Module</span>
+            <h2 className="text-sm font-semibold text-white">Bytecode &amp; Permission Analysis</h2>
+            <span className="text-xs font-mono text-slate-400">Score {report?.risk.score ?? "--"}/100 · {report?.risk.category ?? "Insufficient Data"}</span>
           </div>
-          <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
-            When connected in Milestone 6, this engine will inspect contract bytecode and
-            verified ABI selectors for mint functions, blacklist/whitelist mappings,
-            pausable modifiers, ownership renouncement, max transaction/wallet limits, and
-            simulated buy/sell tax behavior.
-          </p>
-          <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-300 flex items-center gap-2.5">
-            <Clock className="h-4 w-4 text-amber-400 shrink-0" />
-            <span>
-              Status: <strong>Insufficient Data</strong> — Bytecode risk heuristics pending Milestone 6.
-            </span>
-          </div>
+          {loading ? <p className="text-xs text-slate-400">Scanning bytecode...</p> : report?.risk.indicators.length ? (
+            <div className="space-y-3">{report.risk.indicators.map((i) => (
+              <div key={i.id} className="rounded-lg border border-slate-800 bg-slate-900/60 p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`text-xs font-semibold ${i.severity === "critical" || i.severity === "high" ? "text-red-300" : i.severity === "medium" ? "text-amber-300" : i.severity === "low" ? "text-yellow-200" : "text-emerald-300"}`}>{i.title}</span>
+                  <span className="text-[10px] font-mono uppercase text-slate-400">{i.severity} · {i.classification} · {i.scoreDelta > 0 ? "+" : ""}{i.scoreDelta}</span>
+                </div>
+                <p className="text-xs text-slate-300 mt-1.5 break-all">{i.detected}</p>
+                <p className="text-xs text-slate-400 mt-1">{i.whyItMatters}</p>
+              </div>))}</div>
+          ) : <p className="text-xs text-slate-400">No indicators returned.</p>}
+          <p className="text-[11px] text-slate-500">{report?.risk.disclaimer}</p>
         </div>
       )}
 
       {activeTab === "liquidity" && (
         <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#0052FF]" />
-              <h2 className="text-sm font-semibold text-white">
-                Detected Base DEX Pools &amp; LP Custody
-              </h2>
-            </div>
-            <span className="text-xs font-mono text-slate-400">Lock Status: Unverified</span>
+            <h2 className="text-sm font-semibold text-white">Detected Base DEX Pools &amp; LP Custody</h2>
+            <span className="text-xs font-mono text-slate-400">Lock Status: {report?.liquidity.lockStatus ?? "Unverified"}</span>
           </div>
-          <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
-            {report?.liquidity.notes ||
-              "Liquidity pools on Uniswap and Aerodrome will be queried directly via factory contracts in Milestone 4 & 5."}
-          </p>
+          <p className="text-xs text-slate-400">{report?.liquidity.notes}</p>
+          {loading ? <p className="text-xs text-slate-400">Loading pools...</p> : report?.pools.length ? (
+            <div className="overflow-x-auto"><table className="w-full text-xs">
+              <thead><tr className="text-left text-slate-400 border-b border-slate-800"><th className="py-2 pr-3">Pair</th><th className="py-2 pr-3">DEX</th><th className="py-2 pr-3">Reserve</th><th className="py-2 pr-3">24h Volume</th><th className="py-2 pr-3">24h %</th><th className="py-2">Pool</th></tr></thead>
+              <tbody>{report.pools.map((pool) => (
+                <tr key={pool.poolAddress} className="border-b border-slate-800/60 text-slate-200">
+                  <td className="py-2.5 pr-3 font-medium">{pool.pairLabel}</td><td className="py-2.5 pr-3">{pool.dexName}</td>
+                  <td className="py-2.5 pr-3 font-mono tabular-nums">{formatUsd(pool.liquidityUsd)}</td>
+                  <td className="py-2.5 pr-3 font-mono tabular-nums">{formatUsd(pool.volume24hUsd)}</td>
+                  <td className={`py-2.5 pr-3 font-mono tabular-nums ${(pool.priceChange24hPct ?? 0) >= 0 ? "text-emerald-400" : "text-red-400"}`}>{pool.priceChange24hPct == null ? "—" : `${pool.priceChange24hPct.toFixed(2)}%`}</td>
+                  <td className="py-2.5 font-mono"><a className="text-blue-400 hover:text-blue-300" href={`https://basescan.org/address/${pool.poolAddress}`} target="_blank" rel="noreferrer">{shortenAddress(pool.poolAddress, 5)}</a></td>
+                </tr>))}</tbody></table></div>
+          ) : <p className="text-xs text-slate-400">No indexed pools returned for this token.</p>}
         </div>
       )}
 
       {activeTab === "holders" && (
         <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 space-y-4">
-          <h2 className="text-sm font-semibold text-white">Top Holder Concentration</h2>
-          <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
-            Top 10 holder distribution and burn/pool address labeling will populate once
-            Milestone 5 is implemented.
-          </p>
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-white">Top Holder Concentration</h2>
+            <span className="text-xs font-mono text-slate-400">{report?.holders.top10ConcentrationPct != null ? `Top 10: ${report.holders.top10ConcentrationPct.toFixed(1)}%` : "Top 10: —"}{report?.holders.totalHolders != null ? ` · Holders: ${report.holders.totalHolders.toLocaleString()}` : ""}</span>
+          </div>
+          {loading ? <p className="text-xs text-slate-400">Loading holders...</p> : report?.holders.topHolders.length ? (
+            <div className="overflow-x-auto"><table className="w-full text-xs">
+              <thead><tr className="text-left text-slate-400 border-b border-slate-800"><th className="py-2 pr-3">#</th><th className="py-2 pr-3">Wallet</th><th className="py-2 pr-3">Balance</th><th className="py-2 pr-3">Share</th><th className="py-2">Label</th></tr></thead>
+              <tbody>{report.holders.topHolders.map((h, idx) => (
+                <tr key={h.address} className="border-b border-slate-800/60 text-slate-200">
+                  <td className="py-2.5 pr-3 text-slate-400">{idx + 1}</td>
+                  <td className="py-2.5 pr-3 font-mono"><a className="text-blue-400 hover:text-blue-300" href={`https://basescan.org/address/${h.address}`} target="_blank" rel="noreferrer">{shortenAddress(h.address, 6)}</a></td>
+                  <td className="py-2.5 pr-3 font-mono tabular-nums">{h.balanceFormatted}</td>
+                  <td className="py-2.5 pr-3 font-mono tabular-nums">{h.percentage == null ? "—" : `${h.percentage.toFixed(2)}%`}</td>
+                  <td className="py-2.5">{h.label ?? "—"}</td>
+                </tr>))}</tbody></table>
+              <p className="text-[11px] text-slate-500 mt-3">Source: {report.holders.dataSource}</p></div>
+          ) : <p className="text-xs text-slate-400">{report?.holders.note ?? "Holder data unavailable for this token."}</p>}
         </div>
       )}
     </div>
