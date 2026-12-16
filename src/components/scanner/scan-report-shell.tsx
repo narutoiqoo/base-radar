@@ -25,17 +25,33 @@ interface ScanReportShellProps {
 
 type ActiveTab = "overview" | "security" | "liquidity" | "holders";
 
+function formatUsd(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return "Data Unavailable";
+  }
+  const abs = Math.abs(value);
+  const maximumFractionDigits = abs !== 0 && abs < 0.01 ? 8 : abs < 1 ? 6 : 2;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    notation: abs >= 1_000_000 ? "compact" : "standard",
+    maximumFractionDigits,
+  }).format(value);
+}
+
 export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
   const [report, setReport] = useState<TokenScanReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [scanError, setScanError] = useState<string | null>(null);
+  const [logoError, setLogoError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
     async function runScan() {
+      setLogoError(false);
       setLoading(true);
       setScanError(null);
       try {
@@ -73,6 +89,8 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
   };
 
   const overview = report?.overview;
+  const market = report?.market;
+  const showLogoImage = !loading && Boolean(overview?.logoUrl) && !logoError;
   const displayTitle = loading
     ? "Scanning Base Mainnet..."
     : overview?.name
@@ -106,9 +124,17 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
       <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex items-start sm:items-center gap-4">
-            <div className="h-12 w-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center font-mono text-xs font-bold text-blue-400 shrink-0">
+            <div className="h-12 w-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center font-mono text-xs font-bold text-blue-400 shrink-0 overflow-hidden">
               {loading ? (
                 <Loader2 className="h-5 w-5 animate-spin text-[#0052FF]" />
+              ) : showLogoImage && overview?.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={overview.logoUrl}
+                  alt={overview.symbol ? `${overview.symbol} logo` : "Token logo"}
+                  className="h-full w-full object-cover"
+                  onError={() => setLogoError(true)}
+                />
               ) : (
                 (overview?.symbol?.slice(0, 5) || "ERC20")
               )}
@@ -125,6 +151,11 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
                 {!loading && overview && (
                   <span className="inline-flex items-center rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs text-emerald-300">
                     Bytecode Verified on RPC
+                  </span>
+                )}
+                {!loading && market?.dataSource && (
+                  <span className="inline-flex items-center rounded-md border border-blue-500/30 bg-blue-500/10 px-2.5 py-0.5 text-xs text-blue-300">
+                    {market.dataSource}
                   </span>
                 )}
               </div>
@@ -182,10 +213,33 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
         {/* Key Metric Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-slate-800/80">
           {[
-            { label: "Price (USD)", value: "Data Unavailable" },
-            { label: "FDV / Market Cap", value: "Data Unavailable" },
-            { label: "Detected Liquidity", value: "Data Unavailable" },
-            { label: "24h Volume", value: "Data Unavailable" },
+            {
+              label: "Price (USD)",
+              value: loading
+                ? "Loading..."
+                : market?.priceUsd !== null &&
+                    market?.priceUsd !== undefined &&
+                    market?.priceChange24hPct !== null &&
+                    market?.priceChange24hPct !== undefined
+                  ? `${formatUsd(market.priceUsd)} (${market.priceChange24hPct >= 0 ? "+" : ""}${market.priceChange24hPct.toFixed(2)}% 24h)`
+                  : formatUsd(market?.priceUsd),
+            },
+            {
+              label: "Market Cap / FDV",
+              value: loading
+                ? "Loading..."
+                : formatUsd(market?.marketCapUsd ?? market?.fdvUsd),
+            },
+            {
+              label: "Detected Liquidity",
+              value: loading
+                ? "Loading..."
+                : formatUsd(market?.liquidityUsd ?? report?.liquidity.totalLiquidityUsd),
+            },
+            {
+              label: "24h Volume",
+              value: loading ? "Loading..." : formatUsd(market?.volume24hUsd),
+            },
           ].map((stat) => (
             <div key={stat.label}>
               <p className="text-xs text-slate-400">{stat.label}</p>
@@ -245,7 +299,7 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
               </p>
               <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
                 Live pool pricing and swap reserves will populate once the Uniswap &amp;
-                Aerodrome discovery engine (Milestone 4) queries on-chain reserves.
+                Aerodrome discovery engine (Milestones 4 &amp; 10) queries on-chain reserves.
               </p>
             </div>
           </div>
@@ -279,7 +333,10 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
                 },
                 { label: "Creator Address", value: "Data Unavailable" },
                 { label: "Deployment Block", value: "Data Unavailable" },
-                { label: "Source Verification", value: "Unverified" },
+                {
+                  label: "Market Source",
+                  value: loading ? "Loading..." : (market?.dataSource ?? "Data Unavailable"),
+                },
               ].map((row) => (
                 <div
                   key={row.label}
@@ -331,8 +388,8 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
             <span className="text-xs font-mono text-slate-400">Lock Status: Unverified</span>
           </div>
           <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
-            Liquidity pools on Uniswap and Aerodrome will be queried directly via factory
-            contracts in Milestone 4 &amp; 5.
+            {report?.liquidity.notes ||
+              "Liquidity pools on Uniswap and Aerodrome will be queried directly via factory contracts in Milestone 4 & 5."}
           </p>
         </div>
       )}
