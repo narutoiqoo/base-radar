@@ -14,38 +14,38 @@ export function LiveFeedPlaceholders() {
       {/* Platform Telemetry Strip — Honest Unindexed State */}
       <section aria-label="Platform Telemetry">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-4 flex items-center justify-between">
+          <div className="pixel-panel p-4 flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-medium text-slate-400">Target Network</p>
-              <p className="text-lg font-semibold text-white mt-0.5 tabular-nums">
+              <p className="pixel-label text-[10px] text-black/60">Target Network</p>
+              <p className="text-2xl text-black mt-1 tabular-nums">
                 Base Mainnet (8453)
               </p>
             </div>
-            <div className="h-9 w-9 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-[#0052FF]">
+            <div className="h-10 w-10 shrink-0 border-[3px] border-black bg-[#0000FF] flex items-center justify-center text-[#FFD500] shadow-[3px_3px_0_#000]">
               <Radio className="h-4 w-4" />
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-4 flex items-center justify-between">
+          <div className="pixel-panel p-4 flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-medium text-slate-400">Supported DEX Factories</p>
-              <p className="text-lg font-semibold text-white mt-0.5">
+              <p className="pixel-label text-[10px] text-black/60">Supported DEX Factories</p>
+              <p className="text-2xl text-black mt-1">
                 Uniswap &amp; Aerodrome
               </p>
             </div>
-            <div className="h-9 w-9 rounded-lg bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-slate-300">
+            <div className="h-10 w-10 shrink-0 border-[3px] border-black bg-[#FFD500] flex items-center justify-center text-black shadow-[3px_3px_0_#000]">
               <Activity className="h-4 w-4" />
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-4 flex items-center justify-between">
+          <div className="pixel-panel p-4 flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-medium text-slate-400">Indexed Token Scans</p>
-              <p className="text-sm font-mono text-slate-400 mt-1">
+              <p className="pixel-label text-[10px] text-black/60">Indexed Token Scans</p>
+              <p className="text-lg font-mono text-black/60 mt-1">
                 Data Unavailable (DB Pending)
               </p>
             </div>
-            <div className="h-9 w-9 rounded-lg bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-slate-400">
+            <div className="h-10 w-10 shrink-0 border-[3px] border-black bg-white flex items-center justify-center text-black shadow-[3px_3px_0_#000]">
               <Database className="h-4 w-4" />
             </div>
           </div>
@@ -55,17 +55,17 @@ export function LiveFeedPlaceholders() {
       {/* Trending & Recently Launched Feeds */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Trending Base Tokens */}
-        <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] overflow-hidden flex flex-col">
-          <div className="flex items-center justify-between border-b border-slate-800/80 px-5 py-4">
+        <div className="pixel-panel overflow-hidden flex flex-col">
+          <div className="flex items-center justify-between border-b-[3px] border-black bg-[#0000FF] px-5 py-3">
             <div className="flex items-center gap-2">
-              <Flame className="h-4 w-4 text-amber-400" />
-              <h2 className="text-sm font-semibold text-white">
+              <Flame className="h-5 w-5 text-[#FFD500]" />
+              <h2 className="pixel-title text-[11px] text-white">
                 Trending Base Tokens
               </h2>
             </div>
             <Link
               href="/discover"
-              className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-white transition-colors"
+              className="inline-flex items-center gap-1 text-base uppercase tracking-wider text-white hover:text-[#FFD500]"
             >
               Open Discovery
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -73,13 +73,13 @@ export function LiveFeedPlaceholders() {
           </div>
 
           <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center">
-            <div className="rounded-full bg-slate-900 border border-slate-800 p-3 mb-3">
-              <Activity className="h-5 w-5 text-slate-500" />
+            <div className="border-[3px] border-black bg-[#FFD500] p-3 mb-3 shadow-[3px_3px_0_#000]">
+              <Activity className="h-5 w-5 text-black" />
             </div>
-            <p className="text-sm font-medium text-slate-200">
+            <p className="pixel-title text-[11px] text-black">
               Live Market Feed Not Connected
             </p>
-            <p className="text-xs text-slate-400 max-w-sm mt-1.5 leading-relaxed">
+            <p className="text-lg text-black/70 max-w-sm mt-2 leading-snug">
               Trending pairs require active DEX pool indexing (Milestone 4 &amp; 7).
               You can inspect any contract address directly using the scanner above.
             </p>
@@ -87,29 +87,29 @@ export function LiveFeedPlaceholders() {
         </div>
 
         {/* Recently Launched Base Tokens */}
-        <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] overflow-hidden flex flex-col">
-          <div className="flex items-center justify-between border-b border-slate-800/80 px-5 py-4">
+        <div className="pixel-panel overflow-hidden flex flex-col">
+          <div className="flex items-center justify-between border-b-[3px] border-black bg-[#0000FF] px-5 py-3">
             <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-[#0052FF]" />
-              <h2 className="text-sm font-semibold text-white">
+              <Clock className="h-5 w-5 text-[#FFD500]" />
+              <h2 className="pixel-title text-[11px] text-white">
                 Recently Detected Pools
               </h2>
             </div>
-            <span className="text-[11px] font-mono text-slate-500">
+            <span className="text-base font-mono text-white">
               Uniswap • Aerodrome
             </span>
           </div>
 
           <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center">
-            <div className="rounded-full bg-slate-900 border border-slate-800 p-3 mb-3">
-              <Database className="h-5 w-5 text-slate-500" />
+            <div className="border-[3px] border-black bg-[#FFD500] p-3 mb-3 shadow-[3px_3px_0_#000]">
+              <Database className="h-5 w-5 text-black" />
             </div>
-            <p className="text-sm font-medium text-slate-200">
+            <p className="pixel-title text-[11px] text-black">
               No Factory Events Indexed Yet
             </p>
-            <p className="text-xs text-slate-400 max-w-sm mt-1.5 leading-relaxed">
-              New pair detection reads <code className="text-slate-300">PairCreated</code> and{" "}
-              <code className="text-slate-300">PoolCreated</code> logs from Base Mainnet
+            <p className="text-lg text-black/70 max-w-sm mt-2 leading-snug">
+              New pair detection reads <code className="bg-[#FFD500] px-1 font-mono text-base text-black">PairCreated</code> and{" "}
+              <code className="bg-[#FFD500] px-1 font-mono text-base text-black">PoolCreated</code> logs from Base Mainnet
               once the RPC discovery service is wired in.
             </p>
           </div>
