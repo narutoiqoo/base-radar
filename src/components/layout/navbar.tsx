@@ -26,9 +26,6 @@ export function Navbar() {
               <span className="pixel-label text-sm text-white leading-none">
                 BaseLens
               </span>
-              <span className="text-sm uppercase tracking-[0.25em] text-[#FFD500] mt-1">
-                Token Intelligence
-              </span>
             </div>
           </Link>
 
