@@ -45,7 +45,7 @@ export function AddressSearchBar({
       <form onSubmit={handleSubmit} className="relative flex flex-col sm:flex-row gap-2.5">
         <div className="relative flex-1">
           <Search
-            className={`absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none ${
+            className={`absolute left-3.5 top-1/2 -translate-y-1/2 text-black pointer-events-none ${
               size === "hero" ? "h-5 w-5" : "h-4 w-4"
             }`}
           />
@@ -57,21 +57,21 @@ export function AddressSearchBar({
             spellCheck={false}
             autoComplete="off"
             aria-label="Base Mainnet token contract address"
-            className={`w-full font-mono bg-[#0D111A] border-slate-800 text-slate-100 placeholder:text-slate-500 focus-visible:ring-[#0052FF] focus-visible:border-[#0052FF] ${
+            className={`w-full font-mono bg-white border-[3px] border-black text-black placeholder:text-black/45 shadow-[5px_5px_0_#000] focus-visible:ring-0 focus-visible:border-black ${
               size === "hero"
-                ? "h-14 pl-11 pr-4 text-sm sm:text-base rounded-xl"
-                : "h-10 pl-10 pr-3 text-xs sm:text-sm rounded-lg"
-            } ${error ? "border-red-500/80 focus-visible:ring-red-500" : ""}`}
+                ? "h-14 pl-11 pr-4 text-sm sm:text-base"
+                : "h-11 pl-10 pr-3 text-xs sm:text-sm"
+            } ${error ? "border-red-600 bg-red-50" : ""}`}
           />
         </div>
 
         <Button
           type="submit"
           disabled={isNavigating}
-          className={`bg-[#0052FF] hover:bg-[#0045D8] text-white font-medium shrink-0 transition-all shadow-[0_0_24px_rgba(0,82,255,0.28)] cursor-pointer ${
+          className={`pixel-btn bg-[#0000FF] hover:bg-[#0000FF] text-white shrink-0 cursor-pointer ${
             size === "hero"
-              ? "h-14 px-7 text-base rounded-xl"
-              : "h-10 px-4 text-sm rounded-lg"
+              ? "h-14 px-7 text-lg"
+              : "h-11 px-4 text-base"
           }`}
         >
           {isNavigating ? (
@@ -91,7 +91,7 @@ export function AddressSearchBar({
       {error && (
         <div
           role="alert"
-          className="mt-2.5 flex items-center gap-2 text-xs text-red-400 bg-red-950/30 border border-red-900/50 rounded-lg px-3 py-2"
+          className="mt-3 flex items-center gap-2 text-base text-black bg-[#FFD500] border-[3px] border-black shadow-[4px_4px_0_#000] px-3 py-2"
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
