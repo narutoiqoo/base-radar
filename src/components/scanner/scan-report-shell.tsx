@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { shortenAddress } from "@/lib/validation";
 import { AddressSearchBar } from "@/components/scanner/address-search-bar";
+import { PoolActivity } from "@/components/scanner/pool-activity";
 import type { TokenScanReport } from "@/types/scanner";
 
 interface ScanReportShellProps {
@@ -226,7 +227,7 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
               label: "Market Cap / FDV",
               value: loading
                 ? "Loading..."
-                : formatUsd(market?.marketCapUsd ?? market?.fdvUsd),
+                : formatUsd((market?.marketCapUsd && market.marketCapUsd > 0 ? market.marketCapUsd : null) ?? (market?.fdvUsd && market.fdvUsd > 0 ? market.fdvUsd : null)),
             },
             {
               label: "Detected Liquidity",
@@ -291,13 +292,10 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
               <span className="text-xs font-mono text-slate-500">Base Mainnet</span>
             </div>
 
-            <div className="my-auto py-10 text-center space-y-2">
-              <p className="text-sm font-medium text-slate-300">
-                {loading ? "Loading pools..." : report?.pools.length ? `${report.pools.length} DEX pool(s) found` : "No indexed pools found"}
-              </p>
-              <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-                {report?.pools[0] ? `Top pool: ${report.pools[0].pairLabel} on ${report.pools[0].dexName} — ${formatUsd(report.pools[0].liquidityUsd)} reserve, ${formatUsd(report.pools[0].volume24hUsd)} 24h volume. Full list in DEX & Liquidity tab.` : "Historical chart candles are not included yet; pool reserves are in the DEX & Liquidity tab."}
-              </p>
+            <div className="mt-4">
+              {loading ? <p className="text-xs text-slate-400 py-10 text-center">Loading pools...</p>
+                : report?.pools[0] ? <PoolActivity pool={report.pools[0]} tokenAddress={checksumAddress} symbol={overview?.symbol} />
+                : <p className="text-xs text-slate-400 py-10 text-center">No indexed pools found — live activity unavailable for this token.</p>}
             </div>
           </div>
 
