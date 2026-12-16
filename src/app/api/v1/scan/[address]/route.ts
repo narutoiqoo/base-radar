@@ -67,8 +67,8 @@ export async function GET(
         lockExpirationIso: null,
         lockerContractAddress: null,
         notes: poolResult.pools.length
-          ? `${poolResult.pools.length} pool(s) via ${poolResult.source}; LP lock/burn custody not yet verified per-pool.`
-          : "No indexed DEX pools returned; LP custody unverified.",
+          ? "Liquidity lock unverified."
+          : "Liquidity lock unverified.",
       },
       holders,
       risk: {
@@ -76,7 +76,7 @@ export async function GET(
         category: risk.category,
         indicators: risk.indicators,
         disclaimer:
-          "Heuristic scan: bytecode selector presence, owner, liquidity and holder concentration. Not a guarantee of safety; verify on BaseScan before trading.",
+          "Heuristic only. Not financial advice.",
       },
     };
 
