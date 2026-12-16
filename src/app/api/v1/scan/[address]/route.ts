@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { validateBaseAddress } from "@/lib/validation";
 import { fetchOnChainTokenOverview } from "@/lib/blockchain/token-service";
-import { fetchCoinGeckoBaseTokenData } from "@/lib/market/coingecko-service";
+import { fetchCoinGeckoBaseTokenData, fetchTokenPools, fetchTopHolders } from "@/lib/market/coingecko-service";
+import { scanSecurity, computeRisk } from "@/lib/blockchain/security-service";
+import { fetchDeploymentInfo } from "@/lib/blockchain/deployment-service";
 import type { TokenScanReport } from "@/types/scanner";
 
 export async function GET(
@@ -32,43 +34,49 @@ export async function GET(
       );
     }
 
-    const cgResult = await fetchCoinGeckoBaseTokenData(
-      validation.checksumAddress,
-      tokenResult.overview.totalSupplyFormatted
-    );
+    const addr = validation.checksumAddress;
+    const [cgResult, poolResult, security, deployment] = await Promise.all([
+      fetchCoinGeckoBaseTokenData(addr, tokenResult.overview.totalSupplyFormatted),
+      fetchTokenPools(addr),
+      scanSecurity(addr),
+      fetchDeploymentInfo(addr),
+    ]);
+    const holders = await fetchTopHolders(addr, poolResult.pools.map((x) => x.poolAddress));
+    const poolLiquidity = poolResult.pools.reduce((sum, x) => sum + (x.liquidityUsd ?? 0), 0) || null;
+    const market = { ...cgResult.market, liquidityUsd: cgResult.market.liquidityUsd ?? poolLiquidity };
+    const risk = computeRisk(security, market, holders, poolResult.pools.length);
 
     const overviewWithLogo = {
       ...tokenResult.overview,
       logoUrl: cgResult.logoUrl,
+      deploymentBlock: deployment.deploymentBlock,
+      createdAtIso: deployment.createdAtIso,
+      isContractVerified: deployment.isContractVerified,
+      ownerAddress: security.ownerAddress,
     };
 
     const report: TokenScanReport = {
       scannedAtIso: new Date().toISOString(),
       overview: overviewWithLogo,
-      market: cgResult.market,
-      pools: [],
+      market,
+      pools: poolResult.pools,
       liquidity: {
-        totalLiquidityUsd: cgResult.market.liquidityUsd,
+        totalLiquidityUsd: market.liquidityUsd,
         lockStatus: "Unverified",
         lockedPercentage: null,
         lockExpirationIso: null,
         lockerContractAddress: null,
-        notes:
-          cgResult.market.liquidityUsd !== null
-            ? "Reserve figure sourced from CoinGecko Onchain; individual DEX pool & locker verification pending Milestone 4 & 5."
-            : "DEX pool & locker inspection will be enabled in Milestone 4 & 5.",
+        notes: poolResult.pools.length
+          ? `${poolResult.pools.length} pool(s) via ${poolResult.source}; LP lock/burn custody not yet verified per-pool.`
+          : "No indexed DEX pools returned; LP custody unverified.",
       },
-      holders: {
-        totalHolders: null,
-        top10ConcentrationPct: null,
-        topHolders: [],
-      },
+      holders,
       risk: {
-        score: null,
-        category: "Insufficient Data",
-        indicators: [],
+        score: risk.score,
+        category: risk.category,
+        indicators: risk.indicators,
         disclaimer:
-          "Automated bytecode and liquidity risk scoring will be enabled in Milestone 6. Never treat any scan as a guarantee of safety.",
+          "Heuristic scan: bytecode selector presence, owner, liquidity and holder concentration. Not a guarantee of safety; verify on BaseScan before trading.",
       },
     };
 
