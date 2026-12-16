@@ -26,9 +26,8 @@ const spaceMono = Space_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "BaseLens | Base Mainnet Token Scanner & On-Chain Risk Analytics",
-  description:
-    "Inspect any Base Chain (Chain ID 8453) ERC-20 token contract for liquidity depth, Uniswap & Aerodrome pools, holder concentration, and bytecode security risks.",
+  title: "BaseLens",
+  description: "Base token scanner.",
 };
 
 export default function RootLayout({
