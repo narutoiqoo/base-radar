@@ -258,9 +258,9 @@ export async function fetchTokenPools(address: `0x${string}`): Promise<{ pools: 
 }
 
 export async function fetchTopHolders(address: `0x${string}`, poolAddresses: string[] = []): Promise<HolderAnalysis> {
-  const empty: HolderAnalysis = { totalHolders: null, top10ConcentrationPct: null, topHolders: [], dataSource: null, note: "Top holders unavailable (CoinGecko Pro endpoint returned no data for this token)." };
+  const empty: HolderAnalysis = { totalHolders: null, top10ConcentrationPct: null, topHolders: [], dataSource: null, note: "Holder data unavailable." };
   const { apiKey, baseUrl, headers } = getCoinGeckoConfig();
-  if (!apiKey) return { ...empty, note: "Top holders need COINGECKO_API_KEY (Pro) in server env." };
+  if (!apiKey) return { ...empty, note: "Holder data unavailable." };
   try {
     const r = await fetch(`${baseUrl}/onchain/networks/base/tokens/${address.toLowerCase()}/top_holders`, { headers, cache: "no-store", signal: AbortSignal.timeout(8_000) });
     if (!r.ok) return empty;
@@ -352,5 +352,5 @@ export async function fetchPoolActivity(poolAddress: string, timeframe: Activity
     } catch { /* try next source */ }
   }
   // Treat 0 market values handled in token data; here just honest note
-  return { poolAddress, timeframe, candles, trades, source, fetchedAtIso: new Date().toISOString(), note: source ? null : "Live pool activity unavailable for this pool right now." };
+  return { poolAddress, timeframe, candles, trades, source, fetchedAtIso: new Date().toISOString(), note: source ? null : "Activity unavailable." };
 }
