@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Copy,
   Check,
@@ -12,24 +12,74 @@ import {
   FileCode2,
   BarChart3,
   Clock,
+  Loader2,
+  AlertCircle,
 } from "lucide-react";
 import { shortenAddress } from "@/lib/validation";
 import { AddressSearchBar } from "@/components/scanner/address-search-bar";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
+import type { TokenScanReport } from "@/types/scanner";
 
 interface ScanReportShellProps {
   checksumAddress: `0x${string}`;
 }
 
+type ActiveTab = "overview" | "security" | "liquidity" | "holders";
+
 export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
   const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
+  const [report, setReport] = useState<TokenScanReport | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [scanError, setScanError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function runScan() {
+      setLoading(true);
+      setScanError(null);
+      try {
+        const res = await fetch(`/api/v1/scan/${checksumAddress}`);
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Unable to scan contract on Base Mainnet.");
+        }
+        if (!cancelled) {
+          setReport(data as TokenScanReport);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setScanError(
+            err instanceof Error ? err.message : "Failed to fetch on-chain data."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    runScan();
+    return () => {
+      cancelled = true;
+    };
+  }, [checksumAddress]);
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(checksumAddress);
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
+
+  const overview = report?.overview;
+  const displayTitle = loading
+    ? "Scanning Base Mainnet..."
+    : overview?.name
+    ? `${overview.name}${overview.symbol ? ` (${overview.symbol})` : ""}`
+    : scanError
+    ? "Invalid or Non-Contract Address"
+    : "Unnamed Contract";
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
@@ -38,31 +88,45 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
         <AddressSearchBar initialValue={checksumAddress} size="compact" />
       </div>
 
+      {/* RPC Error Banner if not a contract */}
+      {scanError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-900/60 bg-red-950/30 p-4 flex items-start gap-3 text-sm text-red-300"
+        >
+          <AlertCircle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-semibold text-red-200">On-Chain Verification Failed</p>
+            <p className="text-xs text-red-300/90 mt-1">{scanError}</p>
+          </div>
+        </div>
+      )}
+
       {/* Token Header Banner */}
       <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex items-start sm:items-center gap-4">
-            <div className="h-12 w-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center font-mono text-sm font-bold text-slate-400 shrink-0">
-              ERC20
+            <div className="h-12 w-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center font-mono text-xs font-bold text-blue-400 shrink-0">
+              {loading ? (
+                <Loader2 className="h-5 w-5 animate-spin text-[#0052FF]" />
+              ) : (
+                (overview?.symbol?.slice(0, 5) || "ERC20")
+              )}
             </div>
 
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                  Unscanned Contract
+                  {displayTitle}
                 </h1>
-                <Badge
-                  variant="outline"
-                  className="font-mono text-xs border-slate-700 text-slate-300 bg-slate-900"
-                >
+                <span className="inline-flex items-center rounded-md border border-slate-700 bg-slate-900 px-2.5 py-0.5 font-mono text-xs text-slate-300">
                   Base Mainnet • 8453
-                </Badge>
-                <Badge
-                  variant="outline"
-                  className="text-xs border-amber-500/30 text-amber-300 bg-amber-500/10"
-                >
-                  RPC Engine Pending (Milestone 2)
-                </Badge>
+                </span>
+                {!loading && overview && (
+                  <span className="inline-flex items-center rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs text-emerald-300">
+                    Bytecode Verified on RPC
+                  </span>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-400">
@@ -104,11 +168,13 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
                 Risk Assessment
               </p>
               <p className="text-base font-semibold text-slate-200 mt-0.5">
-                Insufficient Data
+                {report?.risk.category ?? "Insufficient Data"}
               </p>
             </div>
-            <div className="h-11 w-11 rounded-lg border border-slate-700 bg-slate-950 flex items-center justify-center font-mono text-sm font-bold text-slate-400">
-              --/100
+            <div className="h-11 w-14 rounded-lg border border-slate-700 bg-slate-950 flex items-center justify-center font-mono text-sm font-bold text-slate-400">
+              {report?.risk.score !== null && report?.risk.score !== undefined
+                ? `${report.risk.score}/100`
+                : "--/100"}
             </div>
           </div>
         </div>
@@ -131,30 +197,40 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
         </div>
       </div>
 
-      {/* Main Analytical Tabs */}
-      <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="bg-[#0D111A] border border-slate-800/80 p-1 h-auto flex-wrap justify-start">
-          <TabsTrigger value="overview" className="gap-1.5 text-xs sm:text-sm">
-            <FileCode2 className="h-4 w-4" />
-            Overview &amp; Contract
-          </TabsTrigger>
-          <TabsTrigger value="security" className="gap-1.5 text-xs sm:text-sm">
-            <ShieldAlert className="h-4 w-4" />
-            Security &amp; Risk
-          </TabsTrigger>
-          <TabsTrigger value="liquidity" className="gap-1.5 text-xs sm:text-sm">
-            <Droplets className="h-4 w-4" />
-            DEX &amp; Liquidity
-          </TabsTrigger>
-          <TabsTrigger value="holders" className="gap-1.5 text-xs sm:text-sm">
-            <Users className="h-4 w-4" />
-            Holders
-          </TabsTrigger>
-        </TabsList>
+      {/* Horizontal Navigation Tabs (Fixed Layout) */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-800/80 pb-3">
+        {(
+          [
+            { id: "overview", label: "Overview & Contract", icon: FileCode2 },
+            { id: "security", label: "Security & Risk", icon: ShieldAlert },
+            { id: "liquidity", label: "DEX & Liquidity", icon: Droplets },
+            { id: "holders", label: "Holders", icon: Users },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                isActive
+                  ? "bg-[#0052FF] text-white shadow-[0_0_16px_rgba(0,82,255,0.25)]"
+                  : "bg-[#0D111A] text-slate-400 border border-slate-800/80 hover:text-white hover:border-slate-700"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-        {/* TAB 1: Overview & Contract */}
-        <TabsContent value="overview" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 flex flex-col justify-between min-h-[280px]">
+      {/* Tab Content Panels */}
+      {activeTab === "overview" && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 flex flex-col justify-between min-h-[300px]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <BarChart3 className="h-4 w-4 text-[#0052FF]" />
@@ -167,7 +243,7 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
               <p className="text-sm font-medium text-slate-300">
                 Historical Price Data Unavailable
               </p>
-              <p className="text-xs text-slate-400 max-w-md mx-auto">
+              <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
                 Live pool pricing and swap reserves will populate once the Uniswap &amp;
                 Aerodrome discovery engine (Milestone 4) queries on-chain reserves.
               </p>
@@ -179,87 +255,97 @@ export function ScanReportShell({ checksumAddress }: ScanReportShellProps) {
             <dl className="space-y-3 text-xs">
               {[
                 { label: "Contract", value: shortenAddress(checksumAddress, 6) },
-                { label: "Token Name", value: "Pending RPC Read" },
-                { label: "Symbol", value: "Pending RPC Read" },
-                { label: "Decimals", value: "Pending RPC Read" },
-                { label: "Total Supply", value: "Pending RPC Read" },
+                {
+                  label: "Token Name",
+                  value: loading ? "Reading RPC..." : (overview?.name ?? "Data Unavailable"),
+                },
+                {
+                  label: "Symbol",
+                  value: loading ? "Reading RPC..." : (overview?.symbol ?? "Data Unavailable"),
+                },
+                {
+                  label: "Decimals",
+                  value: loading
+                    ? "Reading RPC..."
+                    : overview?.decimals !== null && overview?.decimals !== undefined
+                    ? String(overview.decimals)
+                    : "Data Unavailable",
+                },
+                {
+                  label: "Total Supply",
+                  value: loading
+                    ? "Reading RPC..."
+                    : (overview?.totalSupplyFormatted ?? "Data Unavailable"),
+                },
                 { label: "Creator Address", value: "Data Unavailable" },
                 { label: "Deployment Block", value: "Data Unavailable" },
                 { label: "Source Verification", value: "Unverified" },
               ].map((row) => (
                 <div
                   key={row.label}
-                  className="flex items-center justify-between border-b border-slate-800/60 pb-2.5 last:border-none last:pb-0"
+                  className="flex items-center justify-between gap-4 border-b border-slate-800/60 pb-2.5 last:border-none last:pb-0"
                 >
-                  <dt className="text-slate-400">{row.label}</dt>
-                  <dd className="font-mono text-slate-200">{row.value}</dd>
+                  <dt className="text-slate-400 shrink-0">{row.label}</dt>
+                  <dd className="font-mono text-slate-200 text-right break-all">
+                    {row.value}
+                  </dd>
                 </div>
               ))}
             </dl>
           </div>
-        </TabsContent>
+        </div>
+      )}
 
-        {/* TAB 2: Security & Risk */}
-        <TabsContent value="security">
-          <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">
-                Bytecode &amp; Permission Analysis
-              </h2>
-              <span className="text-xs font-mono text-slate-400">
-                Milestone 6 Module
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
-              When connected in Milestone 6, this engine will inspect contract bytecode and
-              verified ABI selectors for mint functions, blacklist/whitelist mappings,
-              pausable modifiers, ownership renouncement, max transaction/wallet limits, and
-              simulated buy/sell tax behavior.
-            </p>
-            <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-300 flex items-center gap-2.5">
-              <Clock className="h-4 w-4 text-amber-400 shrink-0" />
-              <span>
-                Status: <strong>Insufficient Data</strong> — No RPC bytecode scan executed yet.
-              </span>
-            </div>
-          </div>
-        </TabsContent>
-
-        {/* TAB 3: DEX & Liquidity */}
-        <TabsContent value="liquidity">
-          <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-[#0052FF]" />
-                <h2 className="text-sm font-semibold text-white">
-                  Detected Base DEX Pools &amp; LP Custody
-                </h2>
-              </div>
-              <span className="text-xs font-mono text-slate-400">
-                Lock Status: Unverified
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
-              Liquidity pools on Uniswap and Aerodrome will be queried directly via factory
-              contracts. LP token holders will be cross-checked against known locker contracts
-              before marking any percentage as locked.
-            </p>
-          </div>
-        </TabsContent>
-
-        {/* TAB 4: Holders */}
-        <TabsContent value="holders">
-          <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 space-y-4">
+      {activeTab === "security" && (
+        <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 space-y-4">
+          <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white">
-              Top Holder Concentration
+              Bytecode &amp; Permission Analysis
             </h2>
-            <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
-              Top 10 holder distribution and burn/pool address labeling will populate once
-              Milestone 5 (Holder Analysis Engine) is implemented.
-            </p>
+            <span className="text-xs font-mono text-slate-400">Milestone 6 Module</span>
           </div>
-        </TabsContent>
-      </Tabs>
+          <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
+            When connected in Milestone 6, this engine will inspect contract bytecode and
+            verified ABI selectors for mint functions, blacklist/whitelist mappings,
+            pausable modifiers, ownership renouncement, max transaction/wallet limits, and
+            simulated buy/sell tax behavior.
+          </p>
+          <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-300 flex items-center gap-2.5">
+            <Clock className="h-4 w-4 text-amber-400 shrink-0" />
+            <span>
+              Status: <strong>Insufficient Data</strong> — Bytecode risk heuristics pending Milestone 6.
+            </span>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "liquidity" && (
+        <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Layers className="h-4 w-4 text-[#0052FF]" />
+              <h2 className="text-sm font-semibold text-white">
+                Detected Base DEX Pools &amp; LP Custody
+              </h2>
+            </div>
+            <span className="text-xs font-mono text-slate-400">Lock Status: Unverified</span>
+          </div>
+          <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
+            Liquidity pools on Uniswap and Aerodrome will be queried directly via factory
+            contracts in Milestone 4 &amp; 5.
+          </p>
+        </div>
+      )}
+
+      {activeTab === "holders" && (
+        <div className="rounded-xl border border-slate-800/80 bg-[#0D111A] p-6 space-y-4">
+          <h2 className="text-sm font-semibold text-white">Top Holder Concentration</h2>
+          <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
+            Top 10 holder distribution and burn/pool address labeling will populate once
+            Milestone 5 is implemented.
+          </p>
+        </div>
+      )}
     </div>
   );
 }
