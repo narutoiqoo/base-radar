@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { validateBaseAddress } from "@/lib/validation";
 import { fetchOnChainTokenOverview } from "@/lib/blockchain/token-service";
+import { fetchCoinGeckoBaseTokenData } from "@/lib/market/coingecko-service";
 import type { TokenScanReport } from "@/types/scanner";
 
 export async function GET(
@@ -31,26 +32,31 @@ export async function GET(
       );
     }
 
+    const cgResult = await fetchCoinGeckoBaseTokenData(
+      validation.checksumAddress,
+      tokenResult.overview.totalSupplyFormatted
+    );
+
+    const overviewWithLogo = {
+      ...tokenResult.overview,
+      logoUrl: cgResult.logoUrl,
+    };
+
     const report: TokenScanReport = {
       scannedAtIso: new Date().toISOString(),
-      overview: tokenResult.overview,
-      market: {
-        priceUsd: null,
-        marketCapUsd: null,
-        fdvUsd: null,
-        volume24hUsd: null,
-        liquidityUsd: null,
-        priceChange24hPct: null,
-        dataSource: null,
-      },
+      overview: overviewWithLogo,
+      market: cgResult.market,
       pools: [],
       liquidity: {
-        totalLiquidityUsd: null,
+        totalLiquidityUsd: cgResult.market.liquidityUsd,
         lockStatus: "Unverified",
         lockedPercentage: null,
         lockExpirationIso: null,
         lockerContractAddress: null,
-        notes: "DEX pool & locker inspection will be enabled in Milestone 4 & 5.",
+        notes:
+          cgResult.market.liquidityUsd !== null
+            ? "Reserve figure sourced from CoinGecko Onchain; individual DEX pool & locker verification pending Milestone 4 & 5."
+            : "DEX pool & locker inspection will be enabled in Milestone 4 & 5.",
       },
       holders: {
         totalHolders: null,
