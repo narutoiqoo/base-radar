@@ -7,7 +7,7 @@ export interface CoinGeckoTokenResult {
   error?: string;
 }
 
-function getCoinGeckoConfig() {
+export function getCoinGeckoConfig() {
   const apiKey = process.env.COINGECKO_API_KEY?.trim() || "";
   const plan = (process.env.COINGECKO_API_PLAN || "demo").toLowerCase();
   const isPro = plan === "pro";
@@ -192,4 +192,98 @@ export async function fetchCoinGeckoBaseTokenData(
       dataSource: coingeckoId ? `CoinGecko (${coingeckoId})` : "CoinGecko Onchain (Base)",
     },
   };
+}
+
+// ---- Pools & holders (CoinGecko Onchain; GeckoTerminal free fallback for pools) ----
+import type { DexPoolInfo, HolderAnalysis } from "@/types/scanner";
+
+
+type Json = Record<string, unknown>;
+const asObj = (v: unknown): Json => (v && typeof v === "object" ? (v as Json) : {});
+const asArr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+function parsePools(json: unknown): DexPoolInfo[] {
+  const root = asObj(json);
+  const included = asArr(root.included).map(asObj);
+  const byId = new Map(included.map((i) => [String(i.id), i]));
+  return asArr(root.data)
+    .map((raw): DexPoolInfo | null => {
+      const item = asObj(raw);
+      const a = asObj(item.attributes);
+      const rel = asObj(item.relationships);
+      const relId = (k: string) => String(asObj(asObj(rel[k]).data).id ?? "");
+      const dex = asObj(byId.get(relId("dex"))?.attributes);
+      const baseT = asObj(byId.get(relId("base_token"))?.attributes);
+      const quoteT = asObj(byId.get(relId("quote_token"))?.attributes);
+      const name = String(a.name ?? "");
+      const [pairBase, pairQuote] = name.split("/").map((x) => x.trim());
+      const addr = String(a.address ?? "");
+      if (!/^0x[0-9a-fA-F]{40,64}$/.test(addr)) return null;
+      return {
+        dexName: String(dex.name ?? relId("dex").replace(/^base_/, "") ?? "DEX") || "DEX",
+        poolAddress: addr as `0x${string}`,
+        pairLabel: name || "Pool",
+        baseTokenSymbol: String(baseT.symbol ?? pairBase ?? ""),
+        quoteTokenSymbol: String(quoteT.symbol ?? pairQuote?.split(" ")[0] ?? ""),
+        liquidityUsd: toSafeNumber(a.reserve_in_usd),
+        volume24hUsd: toSafeNumber(asObj(a.volume_usd).h24),
+        priceChange24hPct: toSafeNumber(asObj(a.price_change_percentage).h24),
+        poolCreatedAtIso: typeof a.pool_created_at === "string" ? a.pool_created_at : null,
+      };
+    })
+    .filter((x): x is DexPoolInfo => x !== null)
+    .sort((x, y) => (y.liquidityUsd ?? 0) - (x.liquidityUsd ?? 0))
+    .slice(0, 10);
+}
+
+export async function fetchTokenPools(address: `0x${string}`): Promise<{ pools: DexPoolInfo[]; source: string | null }> {
+  const { apiKey, baseUrl, headers } = getCoinGeckoConfig();
+  const lower = address.toLowerCase();
+  const q = "?include=base_token,quote_token,dex&page=1";
+  if (apiKey) {
+    try {
+      const r = await fetch(`${baseUrl}/onchain/networks/base/tokens/${lower}/pools${q}`, { headers, cache: "no-store", signal: AbortSignal.timeout(8_000) });
+      if (r.ok) { const pools = parsePools(await r.json()); if (pools.length) return { pools, source: "CoinGecko Onchain" }; }
+    } catch { /* fall through */ }
+  }
+  try {
+    const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/base/tokens/${lower}/pools${q}`, { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(8_000) });
+    if (r.ok) { const pools = parsePools(await r.json()); if (pools.length) return { pools, source: "GeckoTerminal" }; }
+  } catch { /* graceful */ }
+  return { pools: [], source: null };
+}
+
+export async function fetchTopHolders(address: `0x${string}`, poolAddresses: string[] = []): Promise<HolderAnalysis> {
+  const empty: HolderAnalysis = { totalHolders: null, top10ConcentrationPct: null, topHolders: [], dataSource: null, note: "Top holders unavailable (CoinGecko Pro endpoint returned no data for this token)." };
+  const { apiKey, baseUrl, headers } = getCoinGeckoConfig();
+  if (!apiKey) return { ...empty, note: "Top holders need COINGECKO_API_KEY (Pro) in server env." };
+  try {
+    const r = await fetch(`${baseUrl}/onchain/networks/base/tokens/${address.toLowerCase()}/top_holders`, { headers, cache: "no-store", signal: AbortSignal.timeout(8_000) });
+    if (!r.ok) return empty;
+    const json = asObj(await r.json());
+    const data = asObj(json.data);
+    const attrs = asObj(data.attributes ?? json.attributes);
+    const list = asArr(attrs.holders ?? attrs.top_holders ?? data.holders ?? json.holders);
+    const pools = new Set(poolAddresses.map((x) => x.toLowerCase()));
+    const holders = list.map((raw) => {
+      const h = asObj(raw);
+      const addr = String(h.address ?? h.wallet_address ?? h.holder_address ?? "");
+      if (!/^0x[0-9a-fA-F]{40}$/.test(addr)) return null;
+      const pct = toSafeNumber(h.percentage ?? h.percent ?? h.ownership_percentage ?? h.share);
+      const bal = h.balance_formatted ?? h.balance ?? h.amount ?? h.token_balance;
+      const lower = addr.toLowerCase();
+      const label = lower === "0x0000000000000000000000000000000000000000" || lower.endsWith("dead")
+        ? "Burn Address" : pools.has(lower) ? "DEX Pool" : (typeof h.label === "string" ? h.label : null);
+      return { address: addr as `0x${string}`, balanceFormatted: bal == null ? "—" : Number(bal).toLocaleString("en-US", { maximumFractionDigits: 2 }), percentage: pct, label };
+    }).filter((x): x is NonNullable<typeof x> => x !== null).slice(0, 20);
+    if (!holders.length) return empty;
+    const top10 = holders.slice(0, 10).reduce((s, h) => s + (h.percentage ?? 0), 0);
+    return {
+      totalHolders: toSafeNumber(attrs.total_holders ?? attrs.holders_count ?? json.total_holders),
+      top10ConcentrationPct: holders.some((h) => h.percentage !== null) ? Math.round(top10 * 100) / 100 : null,
+      topHolders: holders,
+      dataSource: "CoinGecko Onchain (top_holders)",
+      note: null,
+    };
+  } catch { return empty; }
 }
