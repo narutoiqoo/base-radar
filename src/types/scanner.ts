@@ -30,6 +30,7 @@ export interface TokenOverview {
   createdAtIso: string | null;
   creatorAddress: `0x${string}` | null;
   isContractVerified: boolean | null;
+  ownerAddress?: `0x${string}` | null;
 }
 
 export interface MarketMetrics {
@@ -43,7 +44,7 @@ export interface MarketMetrics {
 }
 
 export interface DexPoolInfo {
-  dexName: "Uniswap V2" | "Uniswap V3" | "Aerodrome" | "Other";
+  dexName: string;
   poolAddress: `0x${string}`;
   pairLabel: string;
   baseTokenSymbol: string;
@@ -51,6 +52,8 @@ export interface DexPoolInfo {
   liquidityUsd: number | null;
   volume24hUsd: number | null;
   feeTierBps?: number;
+  priceChange24hPct?: number | null;
+  poolCreatedAtIso?: string | null;
 }
 
 export interface LiquidityAnalysis {
@@ -71,6 +74,8 @@ export interface HolderAnalysis {
     percentage: number | null;
     label: string | null; // e.g., "Burn Address", "Uniswap V3 Pool", "Creator"
   }>;
+  dataSource?: string | null;
+  note?: string | null;
 }
 
 export interface TokenScanReport {
