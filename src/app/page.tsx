@@ -32,28 +32,19 @@ const CAPABILITIES = [
 export default function HomePage() {
   return (
     <div className="relative flex-1">
-      {/* Subtle Top Grid & Radial Glow */}
-      <div className="absolute inset-x-0 top-0 h-[460px] bg-grid-pattern pointer-events-none [mask-image:linear-gradient(to_bottom,white,transparent)]" />
-      <div
-        className="absolute inset-x-0 -top-24 h-[380px] pointer-events-none opacity-30 blur-3xl"
-        style={{
-          background:
-            "radial-gradient(circle at 50% 20%, rgba(0, 82, 255, 0.35), transparent 65%)",
-        }}
-      />
 
-      <div className="relative mx-auto max-w-7xl px-4 pt-14 pb-20 sm:px-6 lg:px-8">
+      <div className="relative mx-auto max-w-[1440px] px-4 pt-14 pb-20 sm:px-6 lg:px-8">
         {/* Hero Scanner Section */}
         <div className="mx-auto max-w-3xl text-center space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/25 bg-blue-500/10 px-3.5 py-1 text-xs font-medium text-blue-300">
+          <div className="inline-flex items-center gap-2 border-[3px] border-black bg-[#FFD500] px-3.5 py-1.5 text-base uppercase tracking-wider text-black shadow-[4px_4px_0_#000]">
             <span>Base Mainnet (Chain ID 8453) On-Chain Security &amp; Liquidity Scanner</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white">
+          <h1 className="pixel-headline text-2xl sm:text-4xl lg:text-5xl">
             Explore. Scan. Analyze.
           </h1>
 
-          <p className="text-base sm:text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-xl sm:text-2xl text-white max-w-2xl mx-auto leading-snug [text-shadow:2px_2px_0_#000]">
             Paste any Base Chain ERC-20 contract address to inspect on-chain token parameters,
             Uniswap &amp; Aerodrome liquidity pools, holder concentration, and contract risk signals.
           </p>
@@ -70,13 +61,13 @@ export default function HomePage() {
             return (
               <div
                 key={cap.title}
-                className="rounded-xl border border-slate-800/80 bg-[#0D111A]/90 p-5 space-y-2.5"
+                className="pixel-panel p-5 space-y-2.5"
               >
-                <div className="h-8 w-8 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-[#0052FF]">
-                  <Icon className="h-4 w-4" />
+                <div className="h-10 w-10 border-[3px] border-black bg-[#0000FF] flex items-center justify-center text-[#FFD500] shadow-[3px_3px_0_#000]">
+                  <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="text-sm font-semibold text-white">{cap.title}</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <h3 className="pixel-title text-[11px] text-black">{cap.title}</h3>
+                <p className="text-lg text-black/75 leading-snug">
                   {cap.description}
                 </p>
               </div>

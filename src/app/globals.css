@@ -3,7 +3,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Tailwind v4 / shadcn theme mapping (values below are the Milestone 1 palette) */
+/* Pixel arcade theme: flat azure sky, saturated Base blue, navy dotted
+   gutters, square corners, hard offset shadows. No blur/glass/gradients. */
 @theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -25,52 +26,170 @@
   --color-ring: hsl(var(--ring));
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --font-pixel: var(--font-pixel);
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
 }
 
 @layer base {
   :root {
-    --background: 222 33% 4%;
-    --foreground: 210 20% 96%;
-    --card: 222 33% 7%;
-    --card-foreground: 210 20% 96%;
-    --popover: 222 33% 7%;
-    --popover-foreground: 210 20% 96%;
-    --primary: 221 100% 50%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 220 24% 12%;
-    --secondary-foreground: 210 20% 90%;
-    --muted: 220 24% 11%;
-    --muted-foreground: 215 16% 58%;
-    --accent: 220 24% 14%;
-    --accent-foreground: 210 20% 96%;
-    --destructive: 0 72% 51%;
-    --border: 220 22% 14%;
-    --input: 220 22% 15%;
-    --ring: 221 100% 50%;
-    --radius: 0.5rem;
+    --sky: #4a90e8;
+    --base-blue: #0000ff;
+    --navy: #050a1f;
+    --ink: #000000;
+    --paper: #ffffff;
+    --yellow: #ffd500;
+    --background: 214 78% 60%;
+    --foreground: 0 0% 0%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 0%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 0%;
+    --primary: 240 100% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 51 100% 50%;
+    --secondary-foreground: 0 0% 0%;
+    --muted: 214 60% 92%;
+    --muted-foreground: 222 30% 28%;
+    --accent: 51 100% 50%;
+    --accent-foreground: 0 0% 0%;
+    --destructive: 0 85% 45%;
+    --border: 0 0% 0%;
+    --input: 0 0% 0%;
+    --ring: 240 100% 50%;
+    --radius: 0px;
+  }
+
+  html {
+    font-size: 17px;
   }
 
   * {
-    border-color: hsl(var(--border));
+    border-color: #000;
+    border-radius: 0 !important;
   }
 
   body {
-    background-color: #07090e;
-    color: #f1f5f9;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    -webkit-font-smoothing: antialiased;
+    background-color: var(--sky);
+    color: #000;
+    -webkit-font-smoothing: none;
+    image-rendering: pixelated;
+  }
+
+  ::selection {
+    background: var(--yellow);
+    color: #000;
   }
 }
 
-.bg-grid-pattern {
-  background-size: 40px 40px;
+/* ---------- Pixel building blocks ---------- */
+
+/* White data panel: thick black frame + hard blue offset shadow */
+.pixel-panel {
+  background: var(--paper);
+  color: #000;
+  border: 3px solid #000;
+  box-shadow: 7px 7px 0 var(--base-blue);
+}
+
+/* Navy dotted gutter (navbar / footer bands) */
+.dotted-navy {
+  background-color: var(--navy);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 1.6px);
+  background-size: 14px 14px;
+}
+
+/* Black double-framed button: white inner line via inset shadow */
+.pixel-btn {
+  border: 3px solid #000;
+  box-shadow: inset 0 0 0 2px #fff, 5px 5px 0 #000;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: transform 60ms steps(2), box-shadow 60ms steps(2);
+}
+.pixel-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: inset 0 0 0 2px #fff, 6px 6px 0 #000;
+}
+.pixel-btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: inset 0 0 0 2px #fff, 2px 2px 0 #000;
+}
+
+/* Uppercase pixel headline: white fill, black outline, hard blue shadow */
+.pixel-headline {
+  font-family: var(--font-pixel), monospace;
+  text-transform: uppercase;
+  color: #fff;
+  line-height: 1.35;
+  text-shadow:
+    3px 0 0 #000, -3px 0 0 #000, 0 3px 0 #000, 0 -3px 0 #000,
+    3px 3px 0 #000, -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000,
+    8px 8px 0 var(--base-blue);
+}
+
+/* Smaller pixel title on white panels */
+.pixel-title {
+  font-family: var(--font-pixel), monospace;
+  text-transform: uppercase;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+}
+
+/* Pixel label / eyebrow text */
+.pixel-label {
+  font-family: var(--font-pixel), monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+/* Stepped-rectangle pixel cloud built from one block + box-shadows */
+.pixel-cloud {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  background: #fff;
+  box-shadow:
+    24px 0 0 #fff, 48px 0 0 #fff, 72px 0 0 #fff,
+    24px -24px 0 #fff, 48px -24px 0 #fff,
+    0 24px 0 rgba(0, 0, 0, 0.12), 24px 24px 0 rgba(0, 0, 0, 0.12),
+    48px 24px 0 rgba(0, 0, 0, 0.12), 72px 24px 0 rgba(0, 0, 0, 0.12);
+  animation: cloud-drift linear infinite;
+  pointer-events: none;
+}
+.pixel-cloud--sm {
+  transform: scale(0.55);
+  transform-origin: top left;
+}
+@keyframes cloud-drift {
+  from { translate: -160px 0; }
+  to { translate: calc(100vw + 160px) 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-cloud { animation: none; }
+}
+
+/* Pixel skyline divider: stepped building silhouettes */
+.pixel-skyline {
+  height: 52px;
+  background-color: var(--navy);
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    radial-gradient(rgba(255, 213, 0, 0.85) 2px, transparent 2.4px),
+    radial-gradient(rgba(255, 255, 255, 0.5) 2px, transparent 2.4px);
+  background-size: 26px 18px, 34px 22px;
+  background-position: 4px 10px, 16px 4px;
+  clip-path: polygon(
+    0 100%, 0 55%, 4% 55%, 4% 30%, 8% 30%, 8% 65%, 12% 65%, 12% 18%,
+    16% 18%, 16% 48%, 20% 48%, 20% 72%, 25% 72%, 25% 38%, 29% 38%,
+    29% 12%, 33% 12%, 33% 58%, 37% 58%, 37% 82%, 41% 82%, 41% 42%,
+    45% 42%, 45% 22%, 49% 22%, 49% 62%, 53% 62%, 53% 34%, 57% 34%,
+    57% 70%, 61% 70%, 61% 16%, 65% 16%, 65% 52%, 69% 52%, 69% 78%,
+    73% 78%, 73% 40%, 77% 40%, 77% 26%, 81% 26%, 81% 60%, 85% 60%,
+    85% 84%, 89% 84%, 89% 46%, 93% 46%, 93% 68%, 97% 68%, 97% 36%,
+    100% 36%, 100% 100%
+  );
 }
 
 .tabular-nums {
